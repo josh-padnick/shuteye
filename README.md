@@ -1,0 +1,68 @@
+# Shuteye
+
+**Shut the lid. You decide whether your Mac gets any.** Shuteye is a menu bar eye that sets when your Mac sleeps, so agents, builds and downloads can keep running with the laptop closed, and closing it can go back to meaning sleep when they're done.
+
+| | Mode | When idle | When you close the lid |
+|---|---|---|---|
+| Shut eye | **Normal Sleep** | Sleeps | Sleeps |
+| Open eye | **Awake While Open** | Stays awake; the screen can still dim, lock or show a screen saver | Sleeps |
+| Filled eye | **Awake Even When Closed** | Stays awake; the screen can still dim, lock or show a screen saver | Stays awake, on battery too, with no external display needed |
+
+The eye in the menu bar shows the current mode. Your choice is remembered the next time Shuteye opens, and quitting Shuteye hands sleep back to macOS.
+
+## Install
+
+Requires macOS 14 or later and Xcode with Swift 6. Shuteye asks for no permissions and no password.
+
+```sh
+make install     # tests, builds, copies to /Applications and launches
+```
+
+| Command | What it does |
+|---|---|
+| `make test` | Runs the unit tests (Swift Testing) |
+| `make lint` / `make format` | Checks or applies `swift format` with the project's `.swift-format` |
+| `make app` | Builds and signs `build/Shuteye.app` (ad-hoc, or with `SIGNING_IDENTITY`) |
+| `make run` | Builds and launches from `build/` |
+| `make uninstall` | Quits Shuteye and removes it from `/Applications` |
+| `make icon` | Regenerates `Resources/AppIcon.icns` from `scripts/make-icon.swift` |
+
+## Good to know
+
+- **Low battery.** On battery, both awake modes pause at 10% and resume once you plug in. Settings offers 5%, 20% or never.
+- **Locking.** When the lid closes and the Mac stays awake, Shuteye turns the screen off. That locks the Mac if System Settings > Lock Screen requires a password once the display is off. With an external display connected, Shuteye leaves the screens alone.
+- **Heat.** A Mac working hard with its lid closed needs air. Don't put it in a bag in this mode.
+- **Undocking while closed.** If the lid is closed and you unplug an external display or its power, macOS resets the lid setting at that moment and may sleep before Shuteye can set it again. Opening the lid wakes it.
+
+## How it works
+
+**Idle sleep** is held off with a standard power assertion, the same thing `caffeinate -i` uses. macOS drops it by itself if Shuteye crashes.
+
+**The lid** has no public equivalent. Shuteye uses `kPMSetClamshellSleepState`, the switch macOS's own power daemon uses when an external display is connected. It's declared in the macOS SDK but undocumented, so a future macOS could change it; if macOS refuses it, the menu says so. Unlike `sudo pmset disablesleep 1`, it needs no administrator access and doesn't block other sleep: the Apple menu, a critically low battery and overheating still work.
+
+macOS can reset that switch when it wakes or when displays or power change, so Shuteye sets it again on each of those events and every two seconds. The switch outlives the app, so Shuteye records that it's on. If Shuteye crashes, its next launch turns it off again unless the mode still calls for it. Restarting the Mac also clears it.
+
+## Project layout
+
+```
+Sources/ShuteyeCore/   Pure logic, unit tested: modes, the low battery rule and settings
+Sources/Shuteye/       The app: sleep and lid control, battery and lid watchers, and the menu
+Tests/                 Swift Testing suites for ShuteyeCore
+Resources/             Info.plist and the app icon
+scripts/               App bundling and icon generation
+```
+
+## Troubleshooting
+
+Shuteye logs every change, including each time the lid opens or closes and whether macOS is going to sleep because of it:
+
+```sh
+/usr/bin/log show --last 1h --predicate 'subsystem == "app.shuteye.Shuteye"'
+```
+
+- **The Mac won't sleep in Normal Sleep:** something else is keeping it awake. `pmset -g assertions` lists what.
+- **The eye is missing from the menu bar:** the menu bar may be too full. Quit a few other menu bar apps, or hold ⌘ and drag icons to reorder them.
+
+## License
+
+[MIT](LICENSE)
