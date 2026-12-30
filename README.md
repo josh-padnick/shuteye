@@ -29,8 +29,8 @@ make install     # tests, builds, copies to /Applications and launches
 
 ## Good to know
 
-- **Low battery.** On battery, both awake modes pause at 10% and resume once you plug in. Settings offers 5%, 20% or never.
-- **Locking.** When the lid closes and the Mac stays awake, Shuteye turns the screen off. That locks the Mac if System Settings > Lock Screen requires a password once the display is off. With an external display connected, Shuteye leaves the screens alone.
+- **Low battery.** On battery, both awake modes pause at 10% and resume when you plug in. Settings offers 5%, 20% or never.
+- **Locking.** Shuteye doesn't lock your Mac itself. When the lid is shut with no external display, it turns the screen off, and macOS then locks on the schedule in System Settings > Lock Screen. If that's set to five minutes, the Mac can be opened without a password for five minutes. Set it to **Immediately**, or press Control-Command-Q before you walk away. With an external display connected, Shuteye leaves the screens alone.
 - **Heat.** A Mac working hard with its lid closed needs air. Don't put it in a bag in this mode.
 - **Unplugging while closed puts the Mac to sleep.** If you disconnect a dock, display or charger while the lid is already shut, macOS can reset the lid setting and sleep in the same instant, before Shuteye can set it again. The Mac then stays asleep, apart from brief wakes, until you open the lid. To avoid this, open the lid before you unplug, then close it again.
 

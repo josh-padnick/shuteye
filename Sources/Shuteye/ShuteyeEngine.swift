@@ -16,6 +16,8 @@ final class ShuteyeEngine {
     private var lidObserver: LidObserver?
     private var idleActivity: NSObjectProtocol?
     private var lidTimer: Timer?
+    /// Whether the Mac is running shut with no other screen, as of the last check.
+    private var isShutAway = false
 
     private(set) var settings: ShuteyeSettings
     /// Set when macOS refuses to ignore the lid.
@@ -29,7 +31,7 @@ final class ShuteyeEngine {
         settings = store.load()
     }
 
-    var powerStatus: PowerStatus { power?.status ?? .pluggedIn }
+    var powerStatus: PowerStatus { power?.status ?? .unknown }
     var isPaused: Bool { SleepPolicy.isPaused(settings: settings, power: powerStatus) }
 
     func start() {
@@ -99,7 +101,10 @@ final class ShuteyeEngine {
         if lidTimer == nil {
             store.holdsLid = true
             let timer = Timer(timeInterval: Self.lidRefreshInterval, repeats: true) { [weak self] _ in
-                MainActor.assumeIsolated { self?.assertLid() }
+                MainActor.assumeIsolated {
+                    self?.power?.refresh()
+                    self?.maintainLid()
+                }
             }
             timer.tolerance = 0.5
             // Common modes, so it keeps going while the menu is open.
@@ -107,7 +112,14 @@ final class ShuteyeEngine {
             lidTimer = timer
             Self.log.notice("lid sleep held off")
         }
+        maintainLid()
+    }
+
+    private func maintainLid() {
+        // Reading the battery may have just released the lid.
+        guard lidTimer != nil else { return }
         assertLid()
+        turnOffDisplayIfShutAway()
     }
 
     private func assertLid() {
@@ -125,6 +137,7 @@ final class ShuteyeEngine {
     private func releaseLid() {
         lidTimer?.invalidate()
         lidTimer = nil
+        isShutAway = false
         lidControlFailed = false
         guard store.holdsLid else { return }
         if lid.setIgnoresLid(false) {
@@ -140,15 +153,21 @@ final class ShuteyeEngine {
     private func lidChanged(_ event: LidObserver.Event) {
         Self.log.notice(
             "lid \(event.isClosed ? "closed" : "open", privacy: .public), causes sleep: \(event.causesSleep, privacy: .public)")
-        guard lidTimer != nil else { return }
-        assertLid()
-        if event.isClosed, !Self.hasExternalDisplay {
+        maintainLid()
+    }
+
+    /// Turns the display off once the Mac is shut with no other screen, so it locks on the same
+    /// terms as if it had slept. Checking the current state, rather than relying on the lid
+    /// closing, also covers undocking a Mac that was already shut.
+    private func turnOffDisplayIfShutAway() {
+        let wasShutAway = isShutAway
+        isShutAway = LidControl.isLidClosed && !Self.hasExternalDisplay
+        if isShutAway, !wasShutAway {
+            Self.log.notice("shut with no external display, turning the display off")
             sleepDisplay()
         }
     }
 
-    /// Turns the screen off, which also locks the Mac if it's set to require a password then.
-    /// Without this, a Mac that stays awake could be opened again without one.
     private func sleepDisplay() {
         let process = Process()
         process.executableURL = URL(filePath: "/usr/bin/pmset")

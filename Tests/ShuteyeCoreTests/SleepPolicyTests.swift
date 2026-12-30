@@ -32,8 +32,13 @@ import Testing
             hold(.awakeWhenClosed, floor: .never, PowerStatus(isOnBattery: true, batteryPercent: 0)) == SleepHold(idle: true, lid: true))
     }
 
-    @Test func anUnknownChargeDoesNotPause() {
-        #expect(hold(.awakeWhileOpen, PowerStatus(isOnBattery: true, batteryPercent: nil)) == SleepHold(idle: true, lid: false))
+    @Test func anUnreadableBatteryPausesUnlessTheFloorIsNever() {
+        #expect(hold(.awakeWhenClosed, .unknown) == .none)
+        #expect(hold(.awakeWhenClosed, floor: .never, .unknown) == SleepHold(idle: true, lid: true))
+    }
+
+    @Test func aMacWithoutABatteryStaysAwake() {
+        #expect(hold(.awakeWhileOpen, .pluggedIn) == SleepHold(idle: true, lid: false))
     }
 
     @Test func normalSleepIsNeverReportedAsPaused() {

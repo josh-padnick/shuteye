@@ -44,8 +44,8 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
 
     /// Why the chosen mode isn't fully in effect, if it isn't.
     private var problem: String? {
-        if engine.isPaused, let percent = engine.powerStatus.batteryPercent {
-            return "Paused: battery at \(percent)%"
+        if engine.isPaused {
+            return engine.powerStatus.batteryPercent.map { "Paused: battery at \($0)%" } ?? "Paused: can't read the battery"
         }
         if engine.lidControlFailed {
             return "macOS refused to ignore the lid"

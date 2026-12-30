@@ -25,6 +25,16 @@ final class LidControl {
     }
 }
 
+extension LidControl {
+    /// Whether the lid is closed right now. False on a Mac without one.
+    static var isLidClosed: Bool {
+        let root = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOPMrootDomain"))
+        guard root != IO_OBJECT_NULL else { return false }
+        defer { IOObjectRelease(root) }
+        return IORegistryEntryCreateCFProperty(root, kAppleClamshellStateKey as CFString, nil, 0)?.takeRetainedValue() as? Bool ?? false
+    }
+}
+
 /// Reports the lid opening and closing.
 @MainActor
 final class LidObserver {
