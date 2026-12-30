@@ -7,8 +7,7 @@ guard getuid() == 0, CommandLine.arguments.count == 2, let owner = uid_t(Command
     exit(64)
 }
 
-let service = LidService()
-service.start()
+let service = LidService(owner: owner)
 
 // Sent when the helper is updated or removed, and when the Mac shuts down.
 signal(SIGTERM, SIG_IGN)
@@ -23,4 +22,5 @@ let delegate = LidListener(owner: owner, service: service)
 let listener = NSXPCListener(machServiceName: LidHelper.name)
 listener.delegate = delegate
 listener.resume()
+service.start()
 RunLoop.main.run()

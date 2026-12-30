@@ -16,22 +16,18 @@ fi
 
 # Copy first and check the copy: nobody but root can change it after that.
 mkdir -p "${HELPER%/*}"
-STAGED="$(mktemp "$HELPER.XXXXXX")"
-trap 'rm -f "$STAGED"' EXIT
-cat "$1" >"$STAGED"
-if [[ "$(shasum -a 256 "$STAGED" | cut -d ' ' -f 1)" != "$2" ]]; then
+NEW_HELPER="$(mktemp "$HELPER.XXXXXX")"
+NEW_PLIST="$(mktemp "$HELPER.plist.XXXXXX")"
+trap 'rm -f "$NEW_HELPER" "$NEW_PLIST"' EXIT
+cat -- "$1" >"$NEW_HELPER"
+if [[ "$(shasum -a 256 "$NEW_HELPER" | cut -d ' ' -f 1)" != "$2" ]]; then
 	echo "The helper changed while it was being installed. Nothing was installed." >&2
 	exit 1
 fi
-chown root:wheel "$STAGED"
-chmod 755 "$STAGED"
-codesign --verify --strict "$STAGED"
-
-launchctl bootout "system/$LABEL" 2>/dev/null || true
-mv -f "$STAGED" "$HELPER"
+codesign --verify --strict -R='identifier "app.shuteye.helper"' "$NEW_HELPER"
 
 # The user ID is the only account the helper will answer to.
-cat >"$PLIST" <<PLIST
+cat >"$NEW_PLIST" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -53,16 +49,24 @@ cat >"$PLIST" <<PLIST
 </dict>
 </plist>
 PLIST
-chown root:wheel "$PLIST"
-chmod 644 "$PLIST"
+plutil -lint "$NEW_PLIST" >/dev/null
+chown root:wheel "$NEW_HELPER" "$NEW_PLIST"
+chmod 755 "$NEW_HELPER"
+chmod 644 "$NEW_PLIST"
+
+launchctl bootout "system/$LABEL" 2>/dev/null || true
+mv -f "$NEW_HELPER" "$HELPER"
+mv -f "$NEW_PLIST" "$PLIST"
 
 # launchd can take a moment to finish removing the previous version.
 for _ in 1 2 3 4 5 6 7 8 9 10; do
-	if launchctl bootstrap system "$PLIST" 2>/dev/null; then
+	if ERROR="$(launchctl bootstrap system "$PLIST" 2>&1)"; then
 		echo "Installed $HELPER"
 		exit 0
 	fi
 	sleep 1
 done
-echo "launchd wouldn't start the helper" >&2
+rm -f "$HELPER" "$PLIST"
+pmset -a disablesleep 0
+echo "launchd wouldn't start the helper, so it was removed: $ERROR" >&2
 exit 1

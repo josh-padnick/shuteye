@@ -17,10 +17,10 @@ final class ShuteyeEngine {
     private var lidObserver: LidObserver?
     private var idleActivity: NSObjectProtocol?
     private var lidTimer: Timer?
-    /// Whether the display has been turned off because the Mac is shut with no other screen.
-    private var isShutAway = false
-    /// False while another user is using the Mac through fast user switching.
-    private var isSessionActive = true
+    private var areScreensAsleep = false
+    /// Attempts to turn the display off since the Mac was last shut or its screens last woke.
+    private var displayOffAttempts = 0
+    private var lastDisplayOffAttempt: TimeInterval = 0
 
     private(set) var settings: ShuteyeSettings
     /// The helper's latest answer, or nil if it hasn't been asked or hasn't answered yet.
@@ -53,9 +53,7 @@ final class ShuteyeEngine {
         let workspace = NSWorkspace.shared.notificationCenter
         workspace.addObserver(self, selector: #selector(systemChanged), name: NSWorkspace.didWakeNotification, object: nil)
         workspace.addObserver(self, selector: #selector(screensWoke), name: NSWorkspace.screensDidWakeNotification, object: nil)
-        workspace.addObserver(self, selector: #selector(sessionResigned), name: NSWorkspace.sessionDidResignActiveNotification, object: nil)
-        workspace.addObserver(
-            self, selector: #selector(sessionActivated), name: NSWorkspace.sessionDidBecomeActiveNotification, object: nil)
+        workspace.addObserver(self, selector: #selector(screensSlept), name: NSWorkspace.screensDidSleepNotification, object: nil)
         apply()
     }
 
@@ -75,27 +73,19 @@ final class ShuteyeEngine {
     }
 
     /// Something such as a Bluetooth mouse can wake the display of a shut Mac, which would also
-    /// call off the wait before it locks. Forgetting that it was turned off turns it off again.
+    /// call off the wait before it locks, so this turns it off again.
     @objc private func screensWoke() {
-        isShutAway = false
+        areScreensAsleep = false
+        displayOffAttempts = 0
         apply()
     }
 
-    @objc private func sessionResigned() {
-        isSessionActive = false
-        apply()
-    }
-
-    @objc private func sessionActivated() {
-        isSessionActive = true
-        apply()
+    @objc private func screensSlept() {
+        areScreensAsleep = true
     }
 
     private func apply() {
-        var wanted = SleepPolicy.hold(settings: settings, power: powerStatus)
-        // Someone else at the Mac expects closing it to work as usual.
-        wanted.lid = wanted.lid && isSessionActive
-        hold(wanted)
+        hold(SleepPolicy.hold(settings: settings, power: powerStatus))
         onChange?()
     }
 
@@ -161,7 +151,7 @@ final class ShuteyeEngine {
         lidTimer.invalidate()
         self.lidTimer = nil
         lidHold = nil
-        isShutAway = false
+        displayOffAttempts = 0
         lidClient.end()
         Self.log.notice("lid hold: released")
     }
@@ -178,27 +168,27 @@ final class ShuteyeEngine {
     /// closing, also covers undocking a Mac that was already shut.
     private func turnOffDisplayIfShutAway() {
         guard PowerRoot.isLidClosed, !Self.hasExternalDisplay else {
-            isShutAway = false
+            displayOffAttempts = 0
             return
         }
-        if !isShutAway {
-            Self.log.notice("shut with no external display, turning the display off")
-            // If it can't be, the next check tries again.
-            isShutAway = sleepDisplay()
-        }
+        // Undocking can swallow the first request, so repeat it until the screens say they're off.
+        let now = ProcessInfo.processInfo.systemUptime
+        guard !areScreensAsleep, displayOffAttempts < 5, displayOffAttempts == 0 || now > lastDisplayOffAttempt + 5 else { return }
+        displayOffAttempts += 1
+        lastDisplayOffAttempt = now
+        Self.log.notice("shut with no external display, turning the display off")
+        sleepDisplay()
     }
 
-    private func sleepDisplay() -> Bool {
+    private func sleepDisplay() {
         let process = Process()
         process.executableURL = URL(filePath: "/usr/bin/pmset")
         process.arguments = ["displaysleepnow"]
         process.currentDirectoryURL = URL(filePath: "/")
         do {
             try process.run()
-            return true
         } catch {
             Self.log.error("can't turn off the display: \(error.localizedDescription, privacy: .public)")
-            return false
         }
     }
 

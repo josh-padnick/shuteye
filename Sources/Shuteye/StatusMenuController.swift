@@ -71,6 +71,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         case nil, .held: nil
         case .lowBattery: "Lid sleep is back on: low battery"
         case .tooHot: "Lid sleep is back on: Mac is too hot"
+        case .otherUser: "Lid sleep is on: another user is active"
         case .failed: "Lid sleep is on: macOS refused"
         case .unavailable: "Lid sleep is on: helper isn't running"
         }
