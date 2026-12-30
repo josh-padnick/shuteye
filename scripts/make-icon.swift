@@ -49,8 +49,9 @@ func drawIcon() {
     let lid = NSBezierPath()
     lid.move(to: NSPoint(x: 232, y: 600))
     lid.curve(to: NSPoint(x: 792, y: 600), controlPoint1: NSPoint(x: 368, y: 418), controlPoint2: NSPoint(x: 656, y: 418))
-    // Lashes, spreading outward from the lid.
-    for (x, y, dx, dy) in [(512.0, 463.0, 0.0, -112.0), (366.0, 497.0, -50.0, -96.0), (658.0, 497.0, 50.0, -96.0)] {
+    // Lashes, spreading outward from the lid. They start just below its center line, so their
+    // round ends stay hidden inside it.
+    for (x, y, dx, dy) in [(512.0, 455.0, 0.0, -104.0), (361.0, 485.0, -45.0, -84.0), (663.0, 485.0, 45.0, -84.0)] {
         lid.move(to: NSPoint(x: x, y: y))
         lid.line(to: NSPoint(x: x + dx, y: y + dy))
     }
