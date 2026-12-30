@@ -1,14 +1,20 @@
-# Shuteye
+<p align="center">
+  <img src="Resources/AppIcon.png" width="160" alt="Shuteye app icon: a closed golden eye on a night sky">
+</p>
 
-**Shut the lid. You decide whether your Mac gets any.** Shuteye is a menu bar eye that sets when your Mac sleeps, so agents, builds and downloads can keep running with the laptop closed, and closing it can go back to meaning sleep when they're done.
+<h1 align="center">Shuteye</h1>
 
-| | Mode | When idle | When you close the lid |
-|---|---|---|---|
-| Shut eye | **Normal Sleep** | Sleeps | Sleeps |
-| Open eye | **Awake While Open** | Stays awake; the screen can still dim, lock or show a screen saver | Sleeps |
-| Filled eye | **Awake Even When Closed** | Stays awake; the screen can still dim, lock or show a screen saver | Stays awake, on battery too, with no external display needed |
+Shuteye is a menu bar app that sets when your Mac sleeps. Use it to keep agents, builds and downloads running with the laptop closed, then go back to normal sleep when they're done.
 
-The eye in the menu bar shows the current mode. Your choice is remembered the next time Shuteye opens, and quitting Shuteye hands sleep back to macOS.
+Click the eye in the menu bar and choose a mode:
+
+- **Normal Sleep:** your Mac sleeps when it's idle or when you close the lid, as it does without Shuteye.
+- **Awake While Open:** your Mac keeps running while the lid is open, even when it's idle. Closing the lid puts it to sleep.
+- **Awake Even When Closed:** your Mac keeps running whether the lid is open or closed. It works on battery and doesn't need an external display.
+
+In both awake modes, the screen can still dim, lock or show a screen saver.
+
+The eye changes to show which mode is on. Shuteye remembers your choice the next time it opens, and quitting it returns your Mac to normal sleep.
 
 ## Install
 
@@ -25,7 +31,7 @@ make install     # tests, builds, copies to /Applications and launches
 | `make app` | Builds and signs `build/Shuteye.app` (ad-hoc, or with `SIGNING_IDENTITY`) |
 | `make run` | Builds and launches from `build/` |
 | `make uninstall` | Quits Shuteye and removes it from `/Applications` |
-| `make icon` | Regenerates `Resources/AppIcon.icns` from `scripts/make-icon.swift` |
+| `make icon` | Regenerates the app icon in `Resources/` from `scripts/make-icon.swift` |
 
 ## Good to know
 
