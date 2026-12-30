@@ -108,7 +108,7 @@ struct SettingsView: View {
             Section {
                 Toggle("Launch at login", isOn: Binding(get: { model.launchesAtLogin }, set: { model.setLaunchesAtLogin($0) }))
                 LabeledContent("Version \(version)") {
-                    Link("View on GitHub", destination: URL(string: "https://github.com/josh-padnick/shuteye")!)
+                    Link("View on GitHub", destination: URL(string: "https://github.com/josh-padnick/shut-eye")!)
                 }
             }
         }
