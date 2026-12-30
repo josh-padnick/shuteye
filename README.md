@@ -38,7 +38,7 @@ The first install asks for an administrator password, to add the small helper th
 ## Good to know
 
 - **Low battery.** On battery, both awake modes pause at 10% and resume when you plug in. Settings offers 5% or 20% instead.
-- **Locking.** Shuteye doesn't lock your Mac itself. When the lid is shut with no external display, it turns the screen off, and macOS then locks on the schedule in System Settings > Lock Screen. If that's set to five minutes, the Mac can be opened without a password for five minutes. Set it to **Immediately**, or press Control-Command-Q before you walk away. With an external display connected, including AirPlay and Sidecar, Shuteye leaves the screens on, so lock the Mac yourself.
+- **Locking.** Shuteye doesn't lock your Mac itself. When the lid is shut with no external display, it turns the screen off, and macOS then locks on the schedule in System Settings > Lock Screen. If that's set to five minutes, the Mac can be opened without a password for five minutes. While Awake Even When Closed is on, the menu warns you about any delay over five seconds. Click the warning and set the delay to **Immediately**, or press Control-Command-Q before you walk away. With an external display connected, including AirPlay and Sidecar, Shuteye leaves the screens on, so lock the Mac yourself.
 - **Heat.** A Mac working hard with its lid closed needs air. Don't put it in a bag in this mode. Shuteye lets the Mac sleep if macOS reports a critical temperature, but that's a last resort.
 - **Sleep in the Apple menu** does nothing while Awake Even When Closed is on. Switch to another mode first.
 

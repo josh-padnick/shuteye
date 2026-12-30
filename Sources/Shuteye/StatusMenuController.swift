@@ -12,6 +12,13 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
     private var modeRows: [SleepMode: ModeMenuRow] = [:]
     private let problemSeparator = NSMenuItem.separator()
     private let problemNote = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+    private let lockSeparator = NSMenuItem.separator()
+    private let lockItem = NSMenuItem(title: "", action: #selector(openLockSettings), keyEquivalent: "")
+    private lazy var lockRow = WarningMenuRow(detail: "Fix in Lock Screen settings…") { [weak self] in
+        self?.menu.cancelTracking()
+        self?.openLockSettings()
+    }
+    private lazy var lockMonitor = ScreenLockMonitor { [weak self] in self?.renderLockWarning() }
 
     init(engine: ShuteyeEngine) {
         self.engine = engine
@@ -23,6 +30,8 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         menu.showsStateColumn = false
         menu.minimumWidth = MenuMetrics.width
         problemNote.isEnabled = false
+        lockItem.target = self
+        lockItem.view = lockRow
         statusItem.menu = menu
         engine.onChange = { [weak self] in self?.refresh() }
         renderIcon()
@@ -34,6 +43,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
             row.show(mode == engine.settings.mode)
         }
         renderProblem()
+        renderLockWarning()
         settingsWindow.refresh()
     }
 
@@ -49,6 +59,18 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         problemNote.title = problem ?? ""
         problemNote.isHidden = problem == nil
         problemSeparator.isHidden = problem == nil
+    }
+
+    /// A Mac that sleeps when shut has the same delay, but one that keeps running looks shut and
+    /// safe for all of it, so this is where it's worth pointing out.
+    private func renderLockWarning() {
+        let warning = engine.settings.mode == .awakeWhenClosed ? lockMonitor.lock?.warning : nil
+        if let warning {
+            lockItem.title = warning
+            lockRow.show(warning)
+        }
+        lockItem.isHidden = warning == nil
+        lockSeparator.isHidden = warning == nil
     }
 
     /// What the Mac will actually do, which differs from the chosen mode if there's a problem.
@@ -80,6 +102,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
     // MARK: Menu
 
     func menuNeedsUpdate(_ menu: NSMenu) {
+        lockMonitor.refresh()
         menu.removeAllItems()
 
         modeRows.removeAll()
@@ -99,6 +122,10 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         menu.addItem(problemNote)
         renderProblem()
 
+        menu.addItem(lockSeparator)
+        menu.addItem(lockItem)
+        renderLockWarning()
+
         menu.addItem(.separator())
         menu.addItem(item("Settings…", #selector(showSettings), key: ","))
         menu.addItem(NSMenuItem(title: "Quit Shuteye", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
@@ -115,6 +142,10 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
     @objc private func selectMode(_ sender: NSMenuItem) {
         guard let mode = sender.representedObject as? SleepMode else { return }
         engine.update { $0.mode = mode }
+    }
+
+    @objc private func openLockSettings() {
+        ScreenLockMonitor.openSettings()
     }
 
     @objc private func showSettings() {
