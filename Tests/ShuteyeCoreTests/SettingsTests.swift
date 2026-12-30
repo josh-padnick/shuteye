@@ -24,9 +24,11 @@ import Testing
         let store = SettingsStore(defaults: freshDefaults())
         for mode in SleepMode.allCases {
             for floor in BatteryFloor.allCases {
-                let settings = ShuteyeSettings(mode: mode, batteryFloor: floor)
-                store.save(settings)
-                #expect(store.load() == settings)
+                for checksForUpdates in [true, false] {
+                    let settings = ShuteyeSettings(mode: mode, batteryFloor: floor, checksForUpdates: checksForUpdates)
+                    store.save(settings)
+                    #expect(store.load() == settings)
+                }
             }
         }
     }

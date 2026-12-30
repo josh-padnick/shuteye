@@ -1,3 +1,4 @@
+import ShuteyeLid
 import Testing
 
 @testable import ShuteyeCore

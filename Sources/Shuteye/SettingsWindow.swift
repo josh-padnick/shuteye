@@ -9,8 +9,8 @@ final class SettingsWindowController {
     private let model: SettingsModel
     private var window: NSWindow?
 
-    init(engine: ShuteyeEngine) {
-        model = SettingsModel(engine: engine)
+    init(engine: ShuteyeEngine, updates: UpdateChecker) {
+        model = SettingsModel(engine: engine, updates: updates)
     }
 
     func show() {
@@ -42,10 +42,14 @@ final class SettingsWindowController {
 @MainActor
 final class SettingsModel: ObservableObject {
     private let engine: ShuteyeEngine
+    private let updates: UpdateChecker
 
-    init(engine: ShuteyeEngine) {
+    init(engine: ShuteyeEngine, updates: UpdateChecker) {
         self.engine = engine
+        self.updates = updates
     }
+
+    var updateStatus: UpdateChecker.Status { updates.status }
 
     var launchesAtLogin: Bool { SMAppService.mainApp.status == .enabled }
 
@@ -60,6 +64,24 @@ final class SettingsModel: ObservableObject {
                 self.engine.update { $0[keyPath: keyPath] = value }
                 self.refresh()
             })
+    }
+
+    var checksForUpdates: Binding<Bool> {
+        let setting = binding(\.checksForUpdates)
+        return Binding(
+            get: { setting.wrappedValue },
+            set: { isOn in
+                setting.wrappedValue = isOn
+                self.updates.setAutomatic(isOn)
+            })
+    }
+
+    func checkForUpdates() {
+        updates.check()
+    }
+
+    func openUpdateInstructions() {
+        updates.openInstructions()
     }
 
     func setLaunchesAtLogin(_ enabled: Bool) {
@@ -107,9 +129,21 @@ struct SettingsView: View {
             }
             Section {
                 Toggle("Launch at login", isOn: Binding(get: { model.launchesAtLogin }, set: { model.setLaunchesAtLogin($0) }))
-                LabeledContent("Version \(version)") {
-                    Link("View on GitHub", destination: URL(string: "https://github.com/josh-padnick/shuteye")!)
+            }
+            Section {
+                Toggle("Check for updates daily", isOn: model.checksForUpdates)
+                LabeledContent {
+                    if case .available = model.updateStatus {
+                        Button("How to Update…") { model.openUpdateInstructions() }
+                    } else {
+                        Button("Check Now") { model.checkForUpdates() }
+                            .disabled(model.updateStatus == .checking)
+                    }
+                } label: {
+                    Text("Version \(version)")
+                    Text(updateSummary)
                 }
+                Link("View on GitHub", destination: URL(string: "https://github.com/josh-padnick/shuteye")!)
             }
         }
         .formStyle(.grouped)
@@ -119,6 +153,16 @@ struct SettingsView: View {
     }
 
     private var version: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "-"
+        UpdateChecker.current?.description ?? "-"
+    }
+
+    private var updateSummary: String {
+        switch model.updateStatus {
+        case .notChecked: "Not checked for updates yet"
+        case .checking: "Checking for updates…"
+        case .upToDate: "Up to date"
+        case .failed: "Couldn't check for updates"
+        case .available(let latest): "Version \(latest) is available"
+        }
     }
 }

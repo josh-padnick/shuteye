@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import ShuteyeCore
+@testable import ShuteyeLid
 
 @Suite struct LidLeaseTests {
     private let app = UUID()

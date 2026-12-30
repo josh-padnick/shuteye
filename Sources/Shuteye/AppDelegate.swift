@@ -11,8 +11,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.mainMenu = Self.makeMainMenu()
         quitOnSignals()
         let engine = ShuteyeEngine(store: SettingsStore())
-        statusMenu = StatusMenuController(engine: engine)
+        let updates = UpdateChecker()
+        statusMenu = StatusMenuController(engine: engine, updates: updates)
         engine.start()
+        updates.setAutomatic(engine.settings.checksForUpdates)
         self.engine = engine
     }
 

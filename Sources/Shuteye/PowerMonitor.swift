@@ -1,6 +1,6 @@
 import Foundation
 import IOKit.ps
-import ShuteyeCore
+import ShuteyeLid
 import ShuteyeSystem
 
 /// Watches the battery and the charger.

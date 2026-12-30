@@ -14,10 +14,12 @@ public enum BatteryFloor: Int, CaseIterable, Sendable {
 public struct ShuteyeSettings: Equatable, Sendable {
     public var mode: SleepMode
     public var batteryFloor: BatteryFloor
+    public var checksForUpdates: Bool
 
-    public init(mode: SleepMode, batteryFloor: BatteryFloor) {
+    public init(mode: SleepMode, batteryFloor: BatteryFloor, checksForUpdates: Bool = true) {
         self.mode = mode
         self.batteryFloor = batteryFloor
+        self.checksForUpdates = checksForUpdates
     }
 
     public static let defaults = ShuteyeSettings(mode: .normal, batteryFloor: .ten)
@@ -28,6 +30,7 @@ public struct SettingsStore {
     private enum Key {
         static let mode = "mode"
         static let batteryFloor = "batteryFloor"
+        static let checksForUpdates = "checksForUpdates"
     }
 
     private let defaults: UserDefaults
@@ -41,12 +44,14 @@ public struct SettingsStore {
         return ShuteyeSettings(
             mode: defaults.string(forKey: Key.mode).flatMap(SleepMode.init(rawValue:)) ?? fallback.mode,
             batteryFloor: (defaults.object(forKey: Key.batteryFloor) as? Int).flatMap(BatteryFloor.init(rawValue:))
-                ?? fallback.batteryFloor
+                ?? fallback.batteryFloor,
+            checksForUpdates: defaults.object(forKey: Key.checksForUpdates) as? Bool ?? fallback.checksForUpdates
         )
     }
 
     public func save(_ settings: ShuteyeSettings) {
         defaults.set(settings.mode.rawValue, forKey: Key.mode)
         defaults.set(settings.batteryFloor.rawValue, forKey: Key.batteryFloor)
+        defaults.set(settings.checksForUpdates, forKey: Key.checksForUpdates)
     }
 }

@@ -35,6 +35,17 @@ The first install asks for an administrator password, to add the small helper th
 | `make uninstall` | Quits Shuteye, then removes it and its helper |
 | `make icon` | Regenerates the app icon in `Resources/` from `scripts/make-icon.swift` |
 
+## Updating
+
+Shuteye checks once a day whether there's a newer version, and says so in its menu. You can also check from Settings, or turn the daily check off there. To update, run this in your copy of this repository:
+
+```sh
+git pull
+make install
+```
+
+Shuteye doesn't install updates itself. The check downloads [`Info.plist`](Resources/Info.plist) from GitHub to read the version number. It's Shuteye's only network connection, and it sends nothing about you or your Mac beyond what any web request does.
+
 ## Good to know
 
 - **Low battery.** On battery, both awake modes pause at 10% and resume when you plug in. Settings offers 5% or 20% instead.
@@ -57,7 +68,8 @@ The helper is `/Library/PrivilegedHelperTools/app.shuteye.helper`, started by `/
 ## Project layout
 
 ```
-Sources/ShuteyeCore/     Pure logic, unit tested: modes, the low battery rule, the lid lease and settings
+Sources/ShuteyeCore/     The app's pure logic, unit tested: modes, the low battery rule, versions and settings
+Sources/ShuteyeLid/      The helper's pure logic, unit tested: the lid lease and when it's unsafe
 Sources/ShuteyeSystem/   What the app and helper share: battery and lid state, and the helper's interface
 Sources/Shuteye/         The app: idle sleep, the display, battery and lid watchers, and the menu
 Sources/ShuteyeHelper/   The root helper that turns `pmset disablesleep` on and off

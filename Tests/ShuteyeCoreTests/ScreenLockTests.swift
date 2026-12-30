@@ -25,6 +25,6 @@ import Testing
 
     @Test(arguments: [(30, "30 Seconds"), (60, "1 Minute"), (300, "5 Minutes"), (3600, "1 Hour"), (28800, "8 Hours")])
     func describesTheDelay(seconds: Int, text: String) {
-        #expect(ScreenLock.after(seconds: seconds).warning == "Stays Unlocked for \(text)")
+        #expect(ScreenLock.after(seconds: seconds).warning == "Unlocked for \(text) Once Shut")
     }
 }

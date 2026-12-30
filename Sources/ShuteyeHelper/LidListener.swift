@@ -1,5 +1,5 @@
 import Foundation
-import ShuteyeCore
+import ShuteyeLid
 import ShuteyeSystem
 
 /// Accepts connections from the one user who installed the helper.

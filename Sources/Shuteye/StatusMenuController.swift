@@ -1,10 +1,12 @@
 import AppKit
 import ShuteyeCore
+import ShuteyeLid
 
 /// The menu bar icon and its menu. The menu is rebuilt every time it opens.
 @MainActor
 final class StatusMenuController: NSObject, NSMenuDelegate {
     private let engine: ShuteyeEngine
+    private let updates: UpdateChecker
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let menu = NSMenu()
     private let settingsWindow: SettingsWindowController
@@ -14,15 +16,23 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
     private let problemNote = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private let lockSeparator = NSMenuItem.separator()
     private let lockItem = NSMenuItem(title: "", action: #selector(openLockSettings), keyEquivalent: "")
-    private lazy var lockRow = WarningMenuRow(detail: "Fix in Lock Screen settings…") { [weak self] in
+    private lazy var lockRow = NoticeMenuRow(icon: NoticeMenuRow.warningIcon, detail: "Fix in Lock Screen settings…") { [weak self] in
         self?.menu.cancelTracking()
         self?.openLockSettings()
     }
     private lazy var lockMonitor = ScreenLockMonitor { [weak self] in self?.renderLockWarning() }
 
-    init(engine: ShuteyeEngine) {
+    private let updateSeparator = NSMenuItem.separator()
+    private let updateItem = NSMenuItem(title: "", action: #selector(openUpdateInstructions), keyEquivalent: "")
+    private lazy var updateRow = NoticeMenuRow(icon: NoticeMenuRow.updateIcon, detail: "See how to update…") { [weak self] in
+        self?.menu.cancelTracking()
+        self?.openUpdateInstructions()
+    }
+
+    init(engine: ShuteyeEngine, updates: UpdateChecker) {
         self.engine = engine
-        settingsWindow = SettingsWindowController(engine: engine)
+        self.updates = updates
+        settingsWindow = SettingsWindowController(engine: engine, updates: updates)
         super.init()
         menu.delegate = self
         menu.autoenablesItems = false
@@ -32,8 +42,11 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         problemNote.isEnabled = false
         lockItem.target = self
         lockItem.view = lockRow
+        updateItem.target = self
+        updateItem.view = updateRow
         statusItem.menu = menu
         engine.onChange = { [weak self] in self?.refresh() }
+        updates.observe { [weak self] in self?.refresh() }
         renderIcon()
     }
 
@@ -44,6 +57,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         }
         renderProblem()
         renderLockWarning()
+        renderUpdate()
         settingsWindow.refresh()
     }
 
@@ -71,6 +85,16 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         }
         lockItem.isHidden = warning == nil
         lockSeparator.isHidden = warning == nil
+    }
+
+    private func renderUpdate() {
+        let version = updates.available
+        if let version {
+            updateItem.title = "Version \(version) Is Available"
+            updateRow.show(updateItem.title)
+        }
+        updateItem.isHidden = version == nil
+        updateSeparator.isHidden = version == nil
     }
 
     /// What the Mac will actually do, which differs from the chosen mode if there's a problem.
@@ -126,6 +150,10 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         menu.addItem(lockItem)
         renderLockWarning()
 
+        menu.addItem(updateSeparator)
+        menu.addItem(updateItem)
+        renderUpdate()
+
         menu.addItem(.separator())
         menu.addItem(item("Settings…", #selector(showSettings), key: ","))
         menu.addItem(NSMenuItem(title: "Quit Shuteye", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
@@ -146,6 +174,10 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
 
     @objc private func openLockSettings() {
         ScreenLockMonitor.openSettings()
+    }
+
+    @objc private func openUpdateInstructions() {
+        updates.openInstructions()
     }
 
     @objc private func showSettings() {

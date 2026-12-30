@@ -25,7 +25,7 @@ public enum ScreenLock: Equatable, Sendable {
         case .immediate: nil
         case .never: "Opens Without a Password"
         case .after(let seconds) where seconds <= 5: nil
-        case .after(let seconds): "Stays Unlocked for \(Self.describe(seconds))"
+        case .after(let seconds): "Unlocked for \(Self.describe(seconds)) Once Shut"
         }
     }
 

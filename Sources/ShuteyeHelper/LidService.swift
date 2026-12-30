@@ -1,5 +1,5 @@
 import Foundation
-import ShuteyeCore
+import ShuteyeLid
 import ShuteyeSystem
 import SystemConfiguration
 import os

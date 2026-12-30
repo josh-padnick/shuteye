@@ -1,6 +1,6 @@
 import Foundation
 import IOKit.ps
-import ShuteyeCore
+import ShuteyeLid
 
 extension PowerStatus {
     /// Nil when macOS can't say, which is different from having no battery.

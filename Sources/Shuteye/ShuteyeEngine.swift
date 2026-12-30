@@ -1,5 +1,6 @@
 import AppKit
 import ShuteyeCore
+import ShuteyeLid
 import ShuteyeSystem
 import os
 

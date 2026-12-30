@@ -1,5 +1,5 @@
 import Foundation
-import ShuteyeCore
+import ShuteyeLid
 import ShuteyeSystem
 
 /// The app's side of the conversation with the helper.

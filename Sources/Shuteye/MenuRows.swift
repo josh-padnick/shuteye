@@ -102,16 +102,19 @@ final class ModeMenuRow: MenuRow {
     }
 }
 
-/// Something risky about how the Mac is set up, which clicking the row leads to fixing.
-final class WarningMenuRow: MenuRow {
-    init(detail: String, onSelect: @escaping () -> Void) {
-        let symbol = NSImage(systemSymbolName: "exclamationmark.triangle.fill", accessibilityDescription: "Warning")?
-            .withSymbolConfiguration(.init(pointSize: 14, weight: .regular).applying(.init(paletteColors: [.white, .systemOrange])))
-        super.init(icon: symbol, detail: detail, onSelect: onSelect)
+/// Something worth knowing, which clicking the row leads to doing something about.
+final class NoticeMenuRow: MenuRow {
+    override init(icon: NSImage?, detail: String, onSelect: @escaping () -> Void) {
+        super.init(icon: icon, detail: detail, onSelect: onSelect)
         setAccessibilityRole(.button)
     }
 
-    func show(_ warning: String) {
-        setTitle(warning)
+    func show(_ notice: String) {
+        setTitle(notice)
     }
+
+    static let warningIcon = NSImage(systemSymbolName: "exclamationmark.triangle.fill", accessibilityDescription: "Warning")?
+        .withSymbolConfiguration(.init(pointSize: 14, weight: .regular).applying(.init(paletteColors: [.white, .systemOrange])))
+    static let updateIcon = NSImage(systemSymbolName: "arrow.down.circle", accessibilityDescription: "Update")?
+        .withSymbolConfiguration(.init(pointSize: 14, weight: .regular))
 }
