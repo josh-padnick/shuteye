@@ -10,6 +10,8 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
     private let settingsWindow: SettingsWindowController
     /// The rows of the menu as last built, kept up to date while it's open.
     private var modeRows: [SleepMode: ModeMenuRow] = [:]
+    private let problemSeparator = NSMenuItem.separator()
+    private let problemNote = NSMenuItem(title: "", action: nil, keyEquivalent: "")
 
     init(engine: ShuteyeEngine) {
         self.engine = engine
@@ -20,6 +22,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         // The modes draw their own checkmark, so don't leave a gap for one.
         menu.showsStateColumn = false
         menu.minimumWidth = MenuMetrics.width
+        problemNote.isEnabled = false
         statusItem.menu = menu
         engine.onChange = { [weak self] in self?.refresh() }
         renderIcon()
@@ -30,16 +33,33 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         for (mode, row) in modeRows {
             row.show(mode == engine.settings.mode)
         }
+        renderProblem()
         settingsWindow.refresh()
     }
 
     private func renderIcon() {
         guard let button = statusItem.button else { return }
         let mode = engine.settings.mode
-        // Shows what the Mac will actually do, so a mode that isn't in effect looks shut.
-        button.image = EyeIcon.image(for: engine.isPaused ? .normal : mode)
+        button.image = EyeIcon.image(for: effectiveMode)
         button.appearsDisabled = problem != nil
         button.toolTip = "Shuteye: \(problem ?? mode.title)"
+    }
+
+    private func renderProblem() {
+        problemNote.title = problem ?? ""
+        problemNote.isHidden = problem == nil
+        problemSeparator.isHidden = problem == nil
+    }
+
+    /// What the Mac will actually do, which differs from the chosen mode if there's a problem.
+    private var effectiveMode: SleepMode {
+        if engine.isPaused {
+            return .normal
+        }
+        if let hold = engine.lidHold, hold != .held {
+            return .awakeWhileOpen
+        }
+        return engine.settings.mode
     }
 
     /// Why the chosen mode isn't fully in effect, if it isn't.
@@ -47,10 +67,13 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         if engine.isPaused {
             return engine.powerStatus.batteryPercent.map { "Paused: battery at \($0)%" } ?? "Paused: can't read the battery"
         }
-        if engine.lidControlFailed {
-            return "macOS refused to ignore the lid"
+        return switch engine.lidHold {
+        case nil, .held: nil
+        case .lowBattery: "Lid sleep is back on: low battery"
+        case .tooHot: "Lid sleep is back on: Mac is too hot"
+        case .failed: "Lid sleep is on: macOS refused"
+        case .unavailable: "Lid sleep is on: helper isn't running"
         }
-        return nil
     }
 
     // MARK: Menu
@@ -71,12 +94,9 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
             menu.addItem(item)
         }
 
-        if let problem {
-            menu.addItem(.separator())
-            let note = NSMenuItem(title: problem, action: nil, keyEquivalent: "")
-            note.isEnabled = false
-            menu.addItem(note)
-        }
+        menu.addItem(problemSeparator)
+        menu.addItem(problemNote)
+        renderProblem()
 
         menu.addItem(.separator())
         menu.addItem(item("Settings…", #selector(showSettings), key: ","))

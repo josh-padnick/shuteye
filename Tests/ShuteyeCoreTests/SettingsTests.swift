@@ -14,7 +14,6 @@ import Testing
     @Test func missingValuesFallBackToDefaults() {
         let store = SettingsStore(defaults: freshDefaults())
         #expect(store.load() == .defaults)
-        #expect(!store.holdsLid)
     }
 
     @Test func theDefaultLeavesTheMacAlone() {
@@ -30,14 +29,15 @@ import Testing
                 #expect(store.load() == settings)
             }
         }
-        store.holdsLid = true
-        #expect(store.holdsLid)
     }
 
     @Test func corruptValuesFallBackToDefaults() {
         let defaults = freshDefaults()
         defaults.set("bogus", forKey: "mode")
         defaults.set(7, forKey: "batteryFloor")
+        #expect(SettingsStore(defaults: defaults).load() == .defaults)
+        // "Never" in earlier versions.
+        defaults.set(0, forKey: "batteryFloor")
         #expect(SettingsStore(defaults: defaults).load() == .defaults)
     }
 }

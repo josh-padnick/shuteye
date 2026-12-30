@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds build/Shuteye.app from the Swift package.
+# Builds build/Shuteye.app and build/ShuteyeHelper from the Swift package.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -17,8 +17,11 @@ cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 plutil -lint "$APP/Contents/Info.plist" >/dev/null
 
+cp "$BIN_DIR/ShuteyeHelper" build/ShuteyeHelper
+
 # Ad-hoc by default, which is enough: Shuteye needs no permissions that macOS ties to a signature.
+codesign --force --options runtime --timestamp=none --sign "${SIGNING_IDENTITY:--}" --identifier app.shuteye.helper build/ShuteyeHelper
 codesign --force --options runtime --timestamp=none --sign "${SIGNING_IDENTITY:--}" "$APP"
 codesign --verify --strict "$APP"
 
-echo "Built $APP"
+echo "Built $APP and build/ShuteyeHelper"

@@ -18,44 +18,52 @@ The eye changes to show which mode is on. Shuteye remembers your choice the next
 
 ## Install
 
-Requires macOS 14 or later and Xcode with Swift 6. Shuteye asks for no permissions and no password.
+Requires macOS 14 or later and Xcode with Swift 6.
 
 ```sh
 make install     # tests, builds, copies to /Applications and launches
 ```
 
+The first install asks for an administrator password, to add the small helper that **Awake Even When Closed** needs. Later installs ask again only if the helper changed.
+
 | Command | What it does |
 |---|---|
 | `make test` | Runs the unit tests (Swift Testing) |
 | `make lint` / `make format` | Checks or applies `swift format` with the project's `.swift-format` |
-| `make app` | Builds and signs `build/Shuteye.app` (ad-hoc, or with `SIGNING_IDENTITY`) |
+| `make app` | Builds and signs the app and helper in `build/` (ad-hoc, or with `SIGNING_IDENTITY`) |
 | `make run` | Builds and launches from `build/` |
-| `make uninstall` | Quits Shuteye and removes it from `/Applications` |
+| `make uninstall` | Quits Shuteye, then removes it and its helper |
 | `make icon` | Regenerates the app icon in `Resources/` from `scripts/make-icon.swift` |
 
 ## Good to know
 
-- **Low battery.** On battery, both awake modes pause at 10% and resume when you plug in. Settings offers 5%, 20% or never.
-- **Locking.** Shuteye doesn't lock your Mac itself. When the lid is shut with no external display, it turns the screen off, and macOS then locks on the schedule in System Settings > Lock Screen. If that's set to five minutes, the Mac can be opened without a password for five minutes. Set it to **Immediately**, or press Control-Command-Q before you walk away. With an external display connected, Shuteye leaves the screens alone.
-- **Heat.** A Mac working hard with its lid closed needs air. Don't put it in a bag in this mode.
-- **Unplugging while closed puts the Mac to sleep.** If you disconnect a dock, display or charger while the lid is already shut, macOS can reset the lid setting and sleep in the same instant, before Shuteye can set it again. The Mac then stays asleep, apart from brief wakes, until you open the lid. To avoid this, open the lid before you unplug, then close it again.
+- **Low battery.** On battery, both awake modes pause at 10% and resume when you plug in. Settings offers 5% or 20% instead.
+- **Locking.** Shuteye doesn't lock your Mac itself. When the lid is shut with no external display, it turns the screen off, and macOS then locks on the schedule in System Settings > Lock Screen. If that's set to five minutes, the Mac can be opened without a password for five minutes. Set it to **Immediately**, or press Control-Command-Q before you walk away. With an external display connected, including AirPlay and Sidecar, Shuteye leaves the screens on, so lock the Mac yourself.
+- **Heat.** A Mac working hard with its lid closed needs air. Don't put it in a bag in this mode. Shuteye lets the Mac sleep if macOS reports a critical temperature, but that's a last resort.
+- **Sleep in the Apple menu** does nothing while Awake Even When Closed is on. Switch to another mode first.
 
 ## How it works
 
 **Idle sleep** is held off with a standard power assertion, the same thing `caffeinate -i` uses. macOS drops it by itself if Shuteye crashes.
 
-**The lid** has no public equivalent. Shuteye uses `kPMSetClamshellSleepState`, the switch macOS's own power daemon uses when an external display is connected. It's declared in the macOS SDK but undocumented, so a future macOS could change it; if macOS refuses it, the menu says so. Unlike `sudo pmset disablesleep 1`, it needs no administrator access and doesn't block other sleep: the Apple menu, a critically low battery and overheating still work.
+**The lid** has no public equivalent. In Awake Even When Closed, Shuteye turns on `pmset disablesleep`, which is the only setting that survives unplugging a charger or dock while the lid is shut. It needs root, blocks every kind of sleep, and stays on until something turns it off, so a separate helper looks after it:
 
-macOS can reset that switch when it wakes or when displays or power change, so Shuteye sets it again on each of those events and every two seconds. That can't prevent a sleep that starts at the moment of the reset, which is what happens when you unplug with the lid closed. The switch outlives the app, so Shuteye records that it's on. If Shuteye crashes, its next launch turns it off again unless the mode still calls for it. Restarting the Mac also clears it.
+- **It can only do one thing.** The helper accepts a single request, "keep this Mac awake for a little longer", and only from the account that installed it. It takes no commands, paths or other settings.
+- **It turns itself off.** Each request lasts 30 seconds and Shuteye repeats it every two. If Shuteye quits, crashes or hangs, the helper turns sleep back on, and if the lid is shut, puts the Mac to sleep. It also clears any leftover setting when the Mac starts.
+- **It protects the Mac.** `disablesleep` also blocks macOS's own low battery and overheating sleep, so the helper refuses to keep the Mac awake on battery at 5% or below, or at a critical temperature, whatever the app asks.
+
+The helper is `/Library/PrivilegedHelperTools/app.shuteye.helper`, started by `/Library/LaunchDaemons/app.shuteye.helper.plist`. Because it owns `disablesleep`, it turns off that setting if you turned it on yourself. Without the helper, Awake Even When Closed behaves like Awake While Open and the menu says so.
 
 ## Project layout
 
 ```
-Sources/ShuteyeCore/   Pure logic, unit tested: modes, the low battery rule and settings
-Sources/Shuteye/       The app: sleep and lid control, battery and lid watchers, and the menu
-Tests/                 Swift Testing suites for ShuteyeCore
-Resources/             Info.plist and the app icon
-scripts/               App bundling and icon generation
+Sources/ShuteyeCore/     Pure logic, unit tested: modes, the low battery rule, the lid lease and settings
+Sources/ShuteyeSystem/   What the app and helper share: battery and lid state, and the helper's interface
+Sources/Shuteye/         The app: idle sleep, the display, battery and lid watchers, and the menu
+Sources/ShuteyeHelper/   The root helper that turns `pmset disablesleep` on and off
+Tests/                   Swift Testing suites for ShuteyeCore
+Resources/               Info.plist and the app icon
+scripts/                 App bundling, helper installation and icon generation
 ```
 
 ## Troubleshooting
@@ -66,7 +74,7 @@ To check whether the Mac really stayed awake, ask macOS for its own record. `Cla
 pmset -g log | grep -E "Entering|Wake from" | tail -20
 ```
 
-Shuteye logs mode changes and each time the lid opens or closes. Its `causes sleep` value is only what macOS reported at that moment, so `false` doesn't prove the Mac stayed awake:
+Shuteye and its helper log each change to the lid and to what's holding off sleep:
 
 ```sh
 /usr/bin/log show --last 1h --predicate 'subsystem == "app.shuteye.Shuteye"'

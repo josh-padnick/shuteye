@@ -1,7 +1,9 @@
 APP := build/Shuteye.app
 INSTALL_DIR ?= /Applications
 
-.PHONY: all app test lint format run install uninstall icon clean
+HELPER := /Library/PrivilegedHelperTools/app.shuteye.helper
+
+.PHONY: all app test lint format run install install-helper uninstall icon clean
 
 SWIFT_SOURCES := Sources Tests scripts Package.swift
 
@@ -24,15 +26,21 @@ run: app
 	-osascript -e 'quit app id "app.shuteye.Shuteye"' 2>/dev/null
 	open "$(APP)"
 
-install: test app
+install: test app install-helper
 	-osascript -e 'quit app id "app.shuteye.Shuteye"' 2>/dev/null
 	rm -rf "$(INSTALL_DIR)/Shuteye.app"
 	ditto "$(APP)" "$(INSTALL_DIR)/Shuteye.app"
 	open "$(INSTALL_DIR)/Shuteye.app"
 
+# Asks for an administrator password, but only when the helper is missing or has changed.
+install-helper: app
+	@cmp -s build/ShuteyeHelper "$(HELPER)" \
+		|| sudo ./scripts/install-helper.sh build/ShuteyeHelper "$$(shasum -a 256 build/ShuteyeHelper | cut -d ' ' -f 1)"
+
 uninstall:
 	-osascript -e 'quit app id "app.shuteye.Shuteye"' 2>/dev/null
 	rm -rf "$(INSTALL_DIR)/Shuteye.app"
+	@test ! -e "$(HELPER)" || sudo ./scripts/uninstall-helper.sh
 
 # Regenerates the app icon, and the copy the README shows, from scripts/make-icon.swift.
 icon:

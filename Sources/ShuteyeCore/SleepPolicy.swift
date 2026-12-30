@@ -31,9 +31,9 @@ public struct SleepHold: Equatable, Sendable {
 public enum SleepPolicy {
     /// Whether a low battery is overriding a mode that would keep the Mac awake.
     public static func isPaused(settings: ShuteyeSettings, power: PowerStatus) -> Bool {
-        guard settings.mode != .normal, power.isOnBattery, let floor = settings.batteryFloor.percent else { return false }
+        guard settings.mode != .normal, power.isOnBattery else { return false }
         guard let percent = power.batteryPercent else { return true }
-        return percent <= floor
+        return percent <= settings.batteryFloor.percent
     }
 
     public static func hold(settings: ShuteyeSettings, power: PowerStatus) -> SleepHold {
