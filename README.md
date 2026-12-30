@@ -32,7 +32,7 @@ make install     # tests, builds, copies to /Applications and launches
 - **Low battery.** On battery, both awake modes pause at 10% and resume once you plug in. Settings offers 5%, 20% or never.
 - **Locking.** When the lid closes and the Mac stays awake, Shuteye turns the screen off. That locks the Mac if System Settings > Lock Screen requires a password once the display is off. With an external display connected, Shuteye leaves the screens alone.
 - **Heat.** A Mac working hard with its lid closed needs air. Don't put it in a bag in this mode.
-- **Undocking while closed.** If the lid is closed and you unplug an external display or its power, macOS resets the lid setting at that moment and may sleep before Shuteye can set it again. Opening the lid wakes it.
+- **Unplugging while closed puts the Mac to sleep.** If you disconnect a dock, display or charger while the lid is already shut, macOS can reset the lid setting and sleep in the same instant, before Shuteye can set it again. The Mac then stays asleep, apart from brief wakes, until you open the lid. To avoid this, open the lid before you unplug, then close it again.
 
 ## How it works
 
@@ -40,7 +40,7 @@ make install     # tests, builds, copies to /Applications and launches
 
 **The lid** has no public equivalent. Shuteye uses `kPMSetClamshellSleepState`, the switch macOS's own power daemon uses when an external display is connected. It's declared in the macOS SDK but undocumented, so a future macOS could change it; if macOS refuses it, the menu says so. Unlike `sudo pmset disablesleep 1`, it needs no administrator access and doesn't block other sleep: the Apple menu, a critically low battery and overheating still work.
 
-macOS can reset that switch when it wakes or when displays or power change, so Shuteye sets it again on each of those events and every two seconds. The switch outlives the app, so Shuteye records that it's on. If Shuteye crashes, its next launch turns it off again unless the mode still calls for it. Restarting the Mac also clears it.
+macOS can reset that switch when it wakes or when displays or power change, so Shuteye sets it again on each of those events and every two seconds. That can't prevent a sleep that starts at the moment of the reset, which is what happens when you unplug with the lid closed. The switch outlives the app, so Shuteye records that it's on. If Shuteye crashes, its next launch turns it off again unless the mode still calls for it. Restarting the Mac also clears it.
 
 ## Project layout
 
@@ -54,7 +54,13 @@ scripts/               App bundling and icon generation
 
 ## Troubleshooting
 
-Shuteye logs every change, including each time the lid opens or closes and whether macOS is going to sleep because of it:
+To check whether the Mac really stayed awake, ask macOS for its own record. `Clamshell Sleep` means it slept because of the lid:
+
+```sh
+pmset -g log | grep -E "Entering|Wake from" | tail -20
+```
+
+Shuteye logs mode changes and each time the lid opens or closes. Its `causes sleep` value is only what macOS reported at that moment, so `false` doesn't prove the Mac stayed awake:
 
 ```sh
 /usr/bin/log show --last 1h --predicate 'subsystem == "app.shuteye.Shuteye"'
